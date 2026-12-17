@@ -1,3 +1,7 @@
+import asyncio
 from visual import play_game
 
-play_game("alphabeta", "human")
+async def main():
+    await play_game("alphabeta", "human")
+
+asyncio.run(main())
