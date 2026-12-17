@@ -1,7 +1,7 @@
 import asyncio
 import pygame
-from ai import alphabeta
-from game import *
+from Agent import alphabeta
+from Model import *
 
 WIDTH, HEIGHT = 640, 720
 BOARD_SIZE, CELL_SIZE = 8, 75

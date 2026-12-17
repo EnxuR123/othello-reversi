@@ -1,5 +1,5 @@
 import math
-from game import *
+from Model import *
 
 DEFAULT_DEPTH = 6
 
