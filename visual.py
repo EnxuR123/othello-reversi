@@ -1,7 +1,7 @@
+import asyncio
 import pygame
 from ai import alphabeta
 from game import *
-pygame.init()
 
 WIDTH, HEIGHT = 640, 720
 BOARD_SIZE, CELL_SIZE = 8, 75
@@ -16,11 +16,10 @@ WHITE_COLOR = (245, 245, 245)
 YELLOW = (255, 220, 0)
 BACKGROUND = (35, 35, 35)
 
-screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("Othello")
-font = pygame.font.SysFont("Arial", 25)
-small_font = pygame.font.SysFont("Arial", 18)
-large_font = pygame.font.SysFont("Arial", 36)
+screen = None
+font = None
+small_font = None
+large_font = None
 
 
 def alpha_beta_move(board, player, depth):
@@ -60,18 +59,12 @@ def draw_board(board, current_player, players, game_over=False, thinking=False):
             center = square.center
 
             if board[row][col] in (B, W):
-                if board[row][col] == B:
-                    color = BLACK_COLOR
-                else:
-                    color = WHITE_COLOR
+                color = BLACK_COLOR if board[row][col] == B else WHITE_COLOR
                 pygame.draw.circle(screen, color, center, 29)
             elif (row, col) in moves:
                 if (row, col) == hover:
                     ghost = pygame.Surface((CELL_SIZE, CELL_SIZE), pygame.SRCALPHA)
-                    if current_player == B:
-                        color = BLACK_COLOR
-                    else:
-                        color = WHITE_COLOR
+                    color = BLACK_COLOR if current_player == B else WHITE_COLOR
                     pygame.draw.circle(ghost, (*color, 105), (CELL_SIZE // 2,) * 2, 29)
                     screen.blit(ghost, square)
                 else:
@@ -86,7 +79,7 @@ def draw_board(board, current_player, players, game_over=False, thinking=False):
     if thinking:
         controller += " thinking..."
     status = font.render(f"{color_name}: {controller}", True, YELLOW)
-    screen.blit(status, status.get_rect(center=(WIDTH // 2, 60))) 
+    screen.blit(status, status.get_rect(center=(WIDTH // 2, 60)))
 
 
 def draw_game_over(board, player_types):
@@ -95,8 +88,8 @@ def draw_game_over(board, player_types):
     draw_board(board, B, player_types, game_over=True)
     text = large_font.render(result, True, YELLOW)
     screen.blit(text, text.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
-    restart = small_font.render("Press R to restart", True, YELLOW)  
-    screen.blit(restart, restart.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 45)))  
+    restart = small_font.render("Press R to restart", True, YELLOW)
+    screen.blit(restart, restart.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 45)))
     pygame.display.flip()
 
 
@@ -106,7 +99,7 @@ def get_clicked_square(position):
     return (row, col) if 0 <= row < BOARD_SIZE and 0 <= col < BOARD_SIZE else None
 
 
-def choose_settings(initial_players, initial_depth):
+async def choose_settings(initial_players, initial_depth):
     options = list(PLAYER_OPTIONS)
     selected = [player if player in options else "human" for player in initial_players]
     depth = max(MIN_DEPTH, min(MAX_DEPTH, initial_depth))
@@ -164,6 +157,7 @@ def choose_settings(initial_players, initial_depth):
         screen.blit(small_font.render("Higher depths take longer.", True, WHITE_COLOR), (220, 500))
         pygame.display.flip()
         clock.tick(60)
+        await asyncio.sleep(0)
 
 
 def get_player_move(controller, board, player, depth):
@@ -173,8 +167,20 @@ def get_player_move(controller, board, player, depth):
     return chooser(board, player, depth)
 
 
-def play_game(player1, player2):
-    settings = choose_settings((player1, player2), AI_DEPTH)
+async def play_game(player1, player2):
+    global screen, font, small_font, large_font
+    pygame.init()
+    screen = pygame.display.set_mode((WIDTH, HEIGHT))
+    pygame.display.set_caption("Othello")
+    font = pygame.font.Font(None, 28)
+    small_font = pygame.font.Font(None, 22)
+    large_font = pygame.font.Font(None, 42)
+
+    settings = await choose_settings((player1, player2), AI_DEPTH)
+    if settings is None:
+        pygame.quit()
+        return
+
     (player1, player2), depth = settings
     players = {B: player1, W: player2}
     board = create_board()
@@ -207,6 +213,7 @@ def play_game(player1, player2):
         if game_is_over(board):
             draw_game_over(board, players)
             clock.tick(60)
+            await asyncio.sleep(0)
             continue
 
         moves = legal(board, current_player)
@@ -218,9 +225,12 @@ def play_game(player1, player2):
         else:
             draw_board(board, current_player, players, thinking=True)
             pygame.display.flip()
+            await asyncio.sleep(0.05)
             ai_move = get_player_move(players[current_player], board, current_player, depth)
             move(board, ai_move, current_player)
             current_player = -current_player
+
         clock.tick(60)
+        await asyncio.sleep(0)
 
     pygame.quit()
